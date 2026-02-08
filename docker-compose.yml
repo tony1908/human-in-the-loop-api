@@ -1,0 +1,14 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: human-in-the-loop-api/Dockerfile
+    ports:
+      - "4022:4022"
+    environment:
+      - PORT=4022
+      - SUI_PAY_TO=${SUI_PAY_TO}
+      - SUI_NETWORK=${SUI_NETWORK:-testnet}
+      - FACILITATOR_URL=${FACILITATOR_URL:-http://host.docker.internal:8085}
+      - TASK_PUBLISH_PRICE_SUI=${TASK_PUBLISH_PRICE_SUI:-0.01}
+    restart: unless-stopped
