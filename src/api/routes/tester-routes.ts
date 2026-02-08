@@ -10,7 +10,6 @@ export function createTesterRoutes(testerRepo: TesterRepository) {
     const tester = {
       address: body.address,
       name: body.name,
-      paymentEndpoint: body.paymentEndpoint,
       registeredAt: Date.now(),
     };
     await testerRepo.save(tester);

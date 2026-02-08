@@ -117,6 +117,5 @@ export interface Agent {
 export interface Tester {
   readonly address: TesterAddress;
   readonly name: string;
-  readonly paymentEndpoint?: string;
   readonly registeredAt: Timestamp;
 }

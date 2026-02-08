@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { TaskService } from '../../application/task-service.js';
 import { SessionService } from '../../application/session-service.js';
-import { x402PaymentMiddleware, getPayment } from '../middleware/x402-middleware.js';
+import { x402PaymentMiddleware, x402DynamicPaymentMiddleware, getPayment } from '../middleware/x402-middleware.js';
 import type { HonoPaymentConfig } from '../middleware/x402-middleware.js';
 
 export function createTaskRoutes(
@@ -83,14 +83,28 @@ export function createTaskRoutes(
     return c.json(session, 201);
   });
 
-  // POST /tasks/:id/complete - Agent accepts results
-  app.post('/:id/complete', async (c) => {
-    const body = await c.req.json();
+  // POST /tasks/:id/complete - Agent accepts results (x402 gated — pays tester)
+  const completePaymentMiddleware = x402DynamicPaymentMiddleware({
+    network: paymentConfig.network,
+    asset: paymentConfig.asset,
+    facilitatorUrl: paymentConfig.facilitatorUrl,
+    description: 'Complete QA task — reward payment to tester',
+    mimeType: 'application/json',
+    resolve: async (c) => {
+      const task = await taskService.getTask(c.req.param('id'));
+      if (!task) throw new Error('Task not found');
+      if (task.status !== 'submitted') throw new Error(`Cannot complete task in status: ${task.status}`);
+      return { payTo: task.testerAddress, amount: task.rewardAmount };
+    },
+  });
+
+  app.post('/:id/complete', completePaymentMiddleware, async (c) => {
+    const payment = getPayment(c);
     try {
       const task = await taskService.completeTask(
         c.req.param('id'),
-        body.agentAddress,
-        body.rewardTxDigest || 'pending',
+        payment!.payer!,
+        payment!.transaction!,
       );
       return c.json(task);
     } catch (e: any) {
